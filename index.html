@@ -384,7 +384,7 @@ const S={lang:ls.g("lang")||C.defaultLanguage,u:null,unit:null,date:LIVE,view:"t
 if(ls.g("lg")==="1")document.documentElement.classList.add("lg");
 const dark=()=>document.documentElement.dataset.theme==="dark";
 document.documentElement.dataset.theme=ls.g("theme")||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light");
-const fail=e=>{const c=e&&e.code;if(c==="UNAUTHENTICATED"){out();return}toast(t("err."+(c||"INTERNAL")),true);if(c==="CONFLICT")refresh(true)};
+const fail=e=>{const c=e&&e.code;if(c==="UNAUTHENTICATED"){out();setTimeout(()=>toast("This Google account is not authorised to access Sparsh Clinic.",true),80);return}toast(t("err."+(c||"INTERNAL")),true);if(c==="CONFLICT")refresh(true)};
 async function run(b,fn){if(b){b.disabled=true;b.classList.add("pend")}try{await fn()}catch(e){fail(e)}if(b&&b.isConnected){b.disabled=false;b.classList.remove("pend")}}
 /* ---------- extra strings ---------- */
 Object.assign(T.en,{arrBtn:"Mark arrived",absBtn:"Mark absent",seen:"{done} of {total} seen",waitN:"{n} waiting",gm:"Good morning",ga:"Good afternoon",ge:"Good evening",heading:"Today's patients",more:"More",calT:"Calendar",todayBtn:"Today",emptyT:"Nothing here yet",emptyS:"Patients will appear here as the day moves.",endT:"End the day?",endB:"Everyone not yet seen will be marked no-show. This cannot be undone.",cancel:"Cancel",tArr:"{name} marked arrived",tAbs:"{name} marked absent",tCall:"Token {n} called",tMove:"Moved to end of queue",tEnd:"Day ended. {n} patients cleared",tOpen:"Clinic is now open",tClosed:"Clinic is now closed",queueH:"Queue board",nextIn:"Next in line",seenT:"Seen today",notAtt:"Not attended",hint:"Tap Mark arrived when the patient reaches the clinic.",dark:"Dark mode",signinT:"Welcome back",signinS:"Sign in with your clinic Google account to open today's list.",demo:"Continue in demo mode",demoNote:"Demo mode uses sample data only.",newAppt:"New appointment",date:"Date",time:"Time",done:"Done",tokenL:"Your token",bookedFor:"Booked for {name}",feesH:"Fees"});
@@ -873,7 +873,7 @@ const ACT={
  fuwa:(v,b)=>{const[id,kind]=v.split("|");run(b,async()=>{if(await sendWA(kind,id))markSent(id)})},
  wapick:(v,b)=>{const p=(S.pats||[]).find(x=>x.patientId===v);if(!p)return;const fd=fuDue(p),fe=p.pending>0;if(fd&&fe)openRemind(p,b);else if(fe)ACT.wafee(v,b);else if(fd)ACT.fuwa(p.nextFollowup.followupId+"|followup",b)},
  fubook:v=>{const f=(S.fuLast||[]).find(x=>x.followupId===v);if(f)openAdd(f.dueDate>=LIVE?f.dueDate:LIVE,{id:f.patientId,name:f.patientName})},
- signin:(v,b)=>run(b,async()=>{if(C.apiMode==="mock"){ss.s("idToken","mock-token");await boot()}else{const s=document.createElement("script");s.src="https://accounts.google.com/gsi/client";s.onload=()=>{google.accounts.id.initialize({client_id:C.googleClientId,callback:r=>{ss.s("idToken",r.credential);boot()}});google.accounts.id.renderButton($("#gb"),{theme:"outline",size:"large"})};document.head.appendChild(s)}}),
+ signin:(v,b)=>run(b,async()=>{if(C.apiMode==="mock"){ss.s("idToken","mock-token");await boot()}else{const s=document.createElement("script");s.src="https://accounts.google.com/gsi/client";s.onload=()=>{google.accounts.id.initialize({client_id:C.googleClientId,callback:r=>{ss.s("idToken",r.credential);boot().catch(fail)}});google.accounts.id.renderButton($("#gb"),{theme:"outline",size:"large"})};document.head.appendChild(s)}}),
  open:(v,b)=>{const o=!S.open;S.open=o;paintHead();run(b,async()=>{try{const r=await call("setClinicStatus",{unitId:C.unitId,open:o,message:{en:"",hi:"",mr:""}});S.open=r.banner.open;toast(t(o?"toast.open":"toast.closed"))}catch(e){S.open=!o;throw e}paintHead()})},
  att:(v,b)=>{const[id,st]=v.split("|"),bk=S.byDate[S.date].bookings.find(y=>y.bookingId===id);b.innerHTML='<span class="spin"></span>';
   run(b,async()=>{const r=await call("markAttendance",{bookingId:id,status:st});
@@ -889,5 +889,5 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-a]");if(b&
 setInterval(()=>{if(!document.hidden&&S.u&&!S.sh)refresh(true)},20000); /* staff list polls every 20 s, paused while hidden */
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&S.u)refresh(true)});
 if(C.apiMode==="mock")setInterval(()=>{if(!S.u)return;const b=dayBk(LIVE).find(x=>x.status==="booked");if(b)b.status="arrived"},26000); /* demo only: a patient checks in on their own */
-if(ss.g("idToken"))boot();else paint();
+if(ss.g("idToken"))boot().catch(fail);else paint();
 </script></body></html>
